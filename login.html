@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <div class="container">
+        <div class="card">
+            <h2>Login</h2>
+            <input id="email"><input id="pass" type="password">
+            <button onclick="login()">Login</button>
+            <a href="signup.html">Signup</a>
+        </div>
+    </div>
+    <script>
+        function login() {
+            let u = (JSON.parse(localStorage.users || "[]"))
+                .find(x => x.email === email.value && x.password === pass.value);
+            if (!u) return alert("Invalid");
+            localStorage.currentUser = JSON.stringify(u);
+            location.href = "index.html";
+        }
+    </script>
+</body>
+
+</html>

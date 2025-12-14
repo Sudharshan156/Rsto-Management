@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <script src="js/auth.js"></script>
+    <script src="js/tables.js"></script>
+    <script>guard(); initTables();</script>
+    <nav>
+        <a href="index.html">Dashboard</a>
+        <a href="orders.html">Orders</a>
+        <a href="menu.html">Menu</a>
+        <a href="kitchen.html">Kitchen</a>
+        <a href="history.html">History</a>
+        <a href="reports.html">Reports</a>
+        <a href="bill.html">Bill</a>
+        <button onclick="logout()">Logout</button>
+    </nav>
+
+    <div class="container">
+        <div class="card">
+            <p id="stats"></p>
+            <button onclick="csv()">Export CSV</button>
+        </div>
+    </div>
+    <script>
+        let o = JSON.parse(localStorage.orders || "[]");
+        let d = new Date().toLocaleDateString();
+        let t = o.filter(x => x.date === d);
+        stats.innerText = `Orders ${t.length} | Revenue ₹${t.reduce((s, x) => s + x.total, 0)}`;
+        function csv() {
+            let c = "Order,Total\n" + o.map(x => x.id + "," + x.total).join("\n");
+            let a = document.createElement("a");
+            a.href = URL.createObjectURL(new Blob([c]));
+            a.download = "sales.csv"; a.click();
+        }
+    </script>
+</body>
+
+</html>

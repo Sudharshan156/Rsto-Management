@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <script src="js/auth.js"></script>
+    <script src="js/tables.js"></script>
+    <script>guard(); initTables();</script>
+    <nav>
+        <a href="index.html">Dashboard</a>
+        <a href="orders.html">Orders</a>
+        <a href="menu.html">Menu</a>
+        <a href="kitchen.html">Kitchen</a>
+        <a href="history.html">History</a>
+        <a href="reports.html">Reports</a>
+        <a href="bill.html">Bill</a>
+        <button onclick="logout()">Logout</button>
+    </nav>
+
+    <div class="container grid">
+        <div class="card">
+            <select id="filter" onchange="loadMenu()">
+                <option>All</option>
+                <option>Starters</option>
+                <option>Main</option>
+                <option>Drinks</option>
+                <option>Desserts</option>
+            </select>
+            <select id="table"></select>
+            <div id="menuBox" class="flex"></div>
+        </div>
+        <div class="card">
+            <div id="cart"></div>
+            <input id="disc" placeholder="Admin Discount %">
+            <p>Total ₹<span id="total">0</span></p>
+            <button onclick="place()">Place Order</button>
+        </div>
+    </div>
+    <script>
+        const cartEl = document.getElementById("cart");
+        let cartItems = [];
+
+        function loadTables() {
+            let t = getTables();
+            table.innerHTML = Object.keys(t)
+                .map(k => `<option ${t[k] === "busy" ? "disabled" : ""}>${k}</option>`)
+                .join("");
+        }
+
+        function loadMenu() {
+            let m = JSON.parse(localStorage.menu || "[]");
+            if (filter.value !== "All") {
+                m = m.filter(x => x.cat === filter.value);
+            }
+            menuBox.innerHTML = m.map(x =>
+                `<button class="menu-btn" onclick="addItem(${x.id})">
+                ${x.name} <br> ₹${x.price}
+            </button>`
+            ).join("");
+        }
+
+        function addItem(id) {
+            let menu = JSON.parse(localStorage.menu || "[]");
+            let item = menu.find(i => i.id === id);
+
+            let existing = cartItems.find(i => i.id === id);
+            if (existing) {
+                existing.qty++;
+            } else {
+                cartItems.push({ ...item, qty: 1 });
+            }
+            draw();
+        }
+
+        function draw() {
+            cartEl.innerHTML = cartItems.length
+                ? cartItems.map((c, i) => `
+                <div class="item">
+                    <b>${c.name}</b> — ₹${c.price} × ${c.qty}
+                    <div class="flex">
+                        <button onclick="changeQty(${i}, 1)">+</button>
+                        <button onclick="changeQty(${i}, -1)">-</button>
+                    </div>
+                </div>
+            `).join("")
+                : "<p class='small'>Cart is empty</p>";
+
+            calculateTotal();
+        }
+
+        function changeQty(index, delta) {
+            cartItems[index].qty += delta;
+            if (cartItems[index].qty <= 0) {
+                cartItems.splice(index, 1);
+            }
+            draw();
+        }
+
+        function calculateTotal() {
+            let subtotal = cartItems.reduce(
+                (sum, i) => sum + i.price * i.qty,
+                0
+            );
+
+            let discount = 0;
+            const discountValue = Number(disc.value) || 0;
+
+            // Admin manual discount (max 80%)
+            if (user().role === "admin") {
+                discount += subtotal * Math.min(discountValue, 80) / 100;
+            }
+
+            // Auto 20% on Thu (4) & Sat (6)
+            const day = new Date().getDay();
+            if (day === 4 || day === 6) {
+                discount += subtotal * 0.2;
+            }
+
+            // Tax
+            const tax = user().role === "admin" ? 0 : subtotal * 0.05;
+
+            total.innerText = (subtotal - discount + tax).toFixed(2);
+        }
+
+        function place() {
+            if (!cartItems.length) return alert("Cart is empty");
+
+            const tableName = table.value;
+            if (getTables()[tableName] === "busy") {
+                return alert("Table already occupied");
+            }
+
+            setTable(tableName, "busy");
+
+            const subtotal = cartItems.reduce(
+                (sum, i) => sum + i.price * i.qty,
+                0
+            );
+
+            const discount = Number(disc.value) || 0;
+            const tax = user().role === "admin" ? 0 : subtotal * 0.05;
+
+            const order = {
+                id: "ORD" + Date.now(),
+                table: tableName,
+                items: cartItems,
+                status: "Preparing",
+                subtotal,
+                discount,
+                tax,
+                total: subtotal - discount + tax,
+                date: new Date().toLocaleDateString()
+            };
+
+            const orders = JSON.parse(localStorage.orders || "[]");
+            orders.push(order);
+            localStorage.orders = JSON.stringify(orders);
+            localStorage.lastBill = JSON.stringify(order);
+
+            cartItems = [];
+            draw();
+            loadTables();
+            alert("Order placed successfully");
+        }
+
+        /* 🔴 LIVE DISCOUNT UPDATE */
+        disc.addEventListener("input", calculateTotal);
+
+        loadTables();
+        loadMenu();
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+  <script src="js/auth.js"></script>
+  <script src="js/tables.js"></script>
+  <script>
+    guard();
+    initTables();
+  </script>
+
+  <nav>
+    <a href="index.html">Dashboard</a>
+    <a href="orders.html">Orders</a>
+    <a href="menu.html">Menu</a>
+    <a href="kitchen.html">Kitchen</a>
+    <a href="history.html">History</a>
+    <a href="reports.html">Reports</a>
+    <a href="bill.html">Bill</a>
+    <button onclick="logout()">Logout</button>
+  </nav>
+
+  <div class="container">
+    <div class="card">
+      <h2>Menu (Admin)</h2>
+
+      <input id="dishName" placeholder="Dish name">
+      <input id="dishPrice" type="number" placeholder="Price">
+
+      <select id="dishCategory">
+        <option>Starters</option>
+        <option>Main</option>
+        <option>Drinks</option>
+        <option>Desserts</option>
+      </select>
+
+      <button class="btn" onclick="addDish()">Add Dish</button>
+
+      <div id="list"></div>
+    </div>
+  </div>
+
+  <script>
+    if (user().role !== "admin") {
+      alert("Admin only");
+      location.href = "orders.html";
+    }
+
+    if (!localStorage.menu) {
+      localStorage.menu = "[]";
+    }
+
+    const dishName = document.getElementById("dishName");
+    const dishPrice = document.getElementById("dishPrice");
+    const dishCategory = document.getElementById("dishCategory");
+    const list = document.getElementById("list");
+
+    function addDish() {
+      const name = dishName.value.trim();
+      const price = Number(dishPrice.value);
+
+      if (!name || price <= 0) {
+        alert("Enter valid dish name and price");
+        return;
+      }
+
+      const menu = JSON.parse(localStorage.menu);
+
+      menu.push({
+        id: Date.now(),
+        name,
+        price,
+        cat: dishCategory.value
+      });
+
+      localStorage.menu = JSON.stringify(menu);
+
+      dishName.value = "";
+      dishPrice.value = "";
+
+      renderMenu();
+    }
+
+    function deleteDish(id) {
+      const menu = JSON.parse(localStorage.menu).filter(d => d.id !== id);
+      localStorage.menu = JSON.stringify(menu);
+      renderMenu();
+    }
+
+    function renderMenu() {
+      const menu = JSON.parse(localStorage.menu);
+
+      list.innerHTML = menu.length
+        ? menu.map(d => `
+          <div class="item">
+            ${d.name} (${d.cat}) ₹${d.price}
+            <button class="btn-r" onclick="deleteDish(${d.id})">Delete</button>
+          </div>
+        `).join("")
+        : "<p class='small'>No dishes added</p>";
+    }
+
+    renderMenu();
+  </script>
+</body>
+</html>

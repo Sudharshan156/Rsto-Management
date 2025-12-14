@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <script src="js/auth.js"></script>
+    <script src="js/tables.js"></script>
+    <script>guard(); initTables();</script>
+    <nav>
+        <a href="index.html">Dashboard</a>
+        <a href="orders.html">Orders</a>
+        <a href="menu.html">Menu</a>
+        <a href="kitchen.html">Kitchen</a>
+        <a href="history.html">History</a>
+        <a href="reports.html">Reports</a>
+        <a href="bill.html">Bill</a>
+        <button onclick="logout()">Logout</button>
+    </nav>
+
+    <div class="container">
+        <div class="card">
+            <div class="flex">
+                <button onclick="today()">Today</button>
+                <button onclick="allH()">All</button>
+                <input type="date" id="from"><input type="date" id="to">
+                <button onclick="range()">Apply</button>
+                <span id="admin"></span>
+            </div>
+            <hr>
+            <div id="h"></div>
+        </div>
+    </div>
+    <script>
+        const admin = document.getElementById("admin");
+        if (user().role === "admin") {
+            admin.innerHTML = '<button class="btn-r" onclick="clearAll()">Clear History</button>';
+        }
+        function get() { return JSON.parse(localStorage.orders || "[]"); }
+        function save(o) { localStorage.orders = JSON.stringify(o); }
+        function clearAll() { if (confirm("Clear history?")) { localStorage.orders = "[]"; render([]); } }
+        function del(id) { let o = get().filter(x => x.id !== id); save(o); render(o); }
+        function render(d) {
+            h.innerHTML = d.length ? d.map(x => `
+ <div class="item">${x.id} | ${x.table} | ${x.status}<br>
+ ${x.items.map(i => i.name + " x" + i.qty).join(", ")}
+ ${user().role === "admin" ? `<br>Total ₹${x.total}<br><button onclick="del('${x.id}')">Delete</button>` : ""}
+ </div>`).join("") : "No history";
+        }
+        function today() { let d = new Date().toLocaleDateString(); render(get().filter(x => x.date === d)); }
+        function allH() { render(get()); }
+        function range() { let f = new Date(from.value), t = new Date(to.value); render(get().filter(x => { let d = new Date(x.date); return d >= f && d <= t; })); }
+        render(get());
+    </script>
+</body>
+
+</html>

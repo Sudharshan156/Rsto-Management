@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <div class="container">
+        <div class="card">
+            <h2>Signup</h2>
+            <input id="email"><input id="pass" type="password">
+            <select id="role">
+                <option>admin</option>
+                <option>staff</option>
+            </select>
+            <button onclick="signup()">Create</button>
+            <a href="login.html">Login</a>
+        </div>
+    </div>
+    <script>
+        function signup() {
+            let u = JSON.parse(localStorage.users || "[]");
+            u.push({ email: email.value, password: pass.value, role: role.value });
+            localStorage.users = JSON.stringify(u);
+            location.href = "login.html";
+        }
+    </script>
+</body>
+
+</html>

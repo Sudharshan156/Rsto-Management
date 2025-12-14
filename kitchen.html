@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <script src="js/auth.js"></script>
+    <script src="js/tables.js"></script>
+    <script>guard(); initTables();</script>
+    <nav>
+        <a href="index.html">Dashboard</a>
+        <a href="orders.html">Orders</a>
+        <a href="menu.html">Menu</a>
+        <a href="kitchen.html">Kitchen</a>
+        <a href="history.html">History</a>
+        <a href="reports.html">Reports</a>
+        <a href="bill.html">Bill</a>
+        <button onclick="logout()">Logout</button>
+    </nav>
+
+    <div class="container">
+        <div class="card" id="k"></div>
+    </div>
+    <script>
+        function getOrders() { return JSON.parse(localStorage.orders || "[]"); }
+        function save(o) { localStorage.orders = JSON.stringify(o); }
+        function update(id, status) {
+            let o = getOrders(); let i = o.findIndex(x => x.id === id);
+            if (i > -1) { o[i].status = status; save(o); render(); }
+        }
+        function render() {
+            let o = getOrders().filter(x => x.status !== "Cleared");
+            k.innerHTML = o.length ? o.map(x => `
+ <div class="item">${x.id} (${x.table}) ${x.status}
+ ${x.status === "Served"
+                    ? `<button onclick="update('${x.id}','Cleared')">Clear</button>`
+                    : `<button onclick="update('${x.id}','Served')">Serve</button>`}
+ </div>`).join("") : "No active orders";
+        }
+        render();
+    </script>
+</body>
+
+</html>
